@@ -83,14 +83,15 @@ function applySnap(a,b){
 }
 const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let down=null, onGizmo=false;
 const cv=renderer.domElement;
-cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];onGizmo=tc.axis!==null});
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];onGizmo=tc.enabled&&!!tc.object&&tc.axis!==null}); // onGizmo: đang bấm trúng tay cầm của gizmo
 cv.addEventListener('pointerup',e=>{
-  if(!down||onGizmo||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return; // kéo chuột thì không tính là bấm
   const r=cv.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(mouse,camera);
   if(alignHit())return;
   const vis=parts.filter(m=>m.visible), more=e.shiftKey||e.ctrlKey||e.metaKey;
   if(!snapMode||exploded){
     const h=ray.intersectObjects(vis,false)[0], g=h&&h.object.userData.group;
+    if(onGizmo&&(!h||selSet.has(h.object)))return; // bấm không kéo vào tay cầm gizmo: chỉ đổi chọn khi bấm trúng một chi tiết khác, không bỏ chọn
     if(!h&&more)return;
     if(editGroup&&!more&&(!h||g!==editGroup))editGroup=null; // bấm ra ngoài nhóm thì thoát chế độ chọn từng chi tiết
     select(h?h.object:null,more,e.altKey||(!!editGroup&&g===editGroup));return}
